@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>지방자치단체 시설공사 적격심사 프로그램</title>
+<meta name="robots" content="noindex">
+<style>
+  html, body { margin: 0; height: 100%; background: #fff; }
+  #app { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+  #fallback { position: fixed; right: 10px; bottom: 8px; font: 12px/1.4 system-ui, sans-serif;
+    color: #888; background: rgba(255,255,255,.85); padding: 2px 6px; border-radius: 4px; }
+  #fallback a { color: #888; }
+</style>
+</head>
+<body>
+<!-- 이 페이지는 Google Apps Script 웹앱을 보여주는 틀일 뿐이며, 계산 로직은 들어 있지 않습니다. -->
+<iframe id="app" title="지방자치단체 시설공사 적격심사 프로그램"
+  allow="clipboard-read; clipboard-write; fullscreen"></iframe>
+<div id="fallback">화면이 안 보이면 <a id="direct" target="_top" rel="noopener">여기</a>를 누르세요</div>
+<script>
+  // 웹앱 배포 주소(/exec). 배포 주소가 바뀌면 이 한 줄만 고치면 됩니다.
+  var WEBAPP_URL = "__WEBAPP_URL__";
+  document.getElementById("app").src = WEBAPP_URL;
+  document.getElementById("direct").href = WEBAPP_URL;
+</script>
+</body>
+</html>
