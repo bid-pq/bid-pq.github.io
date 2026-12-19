@@ -3,25 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>지방자치단체 시설공사 적격심사 프로그램</title>
+<title>지방계약법(행안부 예규) 반영 시설공사 적격심사 프로그램</title>
 <meta name="robots" content="noindex">
 <style>
   html, body { margin: 0; height: 100%; background: #fff; }
   #app { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
   #fallback { position: fixed; right: 10px; bottom: 8px; font: 12px/1.4 system-ui, sans-serif;
-    color: #888; background: rgba(255,255,255,.85); padding: 2px 6px; border-radius: 4px; }
+    color: #888; background: rgba(255,255,255,.85); padding: 2px 6px; border-radius: 4px; display: none; }
+  #fallback.show { display: block; }
   #fallback a { color: #888; }
 </style>
 </head>
 <body>
 <!-- 이 페이지는 Google Apps Script 웹앱을 보여주는 틀일 뿐이며, 계산 로직은 들어 있지 않습니다. -->
-<iframe id="app" title="지방자치단체 시설공사 적격심사 프로그램"
+<iframe id="app" title="지방계약법(행안부 예규) 반영 시설공사 적격심사 프로그램"
   allow="clipboard-read; clipboard-write; fullscreen"></iframe>
-<div id="fallback">화면이 안 보이면 <a id="direct" target="_top" rel="noopener">여기</a>를 누르세요</div>
+<div id="fallback">화면이 보이지 않으면 <a id="direct" target="_top" rel="noopener">여기</a>를 누르십시오</div>
 <script>
   // 웹앱 배포 주소(/exec). 배포 주소가 바뀌면 이 한 줄만 고치면 됩니다.
   var WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzep9tMZPK522ZnE-Qqb8Xx8pXsr0_a_sCKICGwHiOgB6TRDz856vN1AsUfucvQY34b/exec";
-  document.getElementById("app").src = WEBAPP_URL;
+  var app = document.getElementById("app"), fb = document.getElementById("fallback");
+  // 평소에는 바로가기 링크를 숨기고, 10초 안에 프로그램 화면이 뜨지 않을 때만 보여 줍니다.
+  // 프로그램은 화면이 뜨면 이 페이지에 "qe-ready" 신호를 보냅니다(회사망 차단 안내 페이지 등은 신호가 없음).
+  var ready = false;
+  window.addEventListener("message", function (e) {
+    if (e.data !== "qe-ready" || !/^https:\/\/[a-z0-9-]+\.(googleusercontent\.com|google\.com)$/.test(e.origin)) return;
+    ready = true; fb.classList.remove("show");
+  });
+  setTimeout(function () { if (!ready) fb.classList.add("show"); }, 10000);
+  app.src = WEBAPP_URL;
   document.getElementById("direct").href = WEBAPP_URL;
 </script>
 </body>
