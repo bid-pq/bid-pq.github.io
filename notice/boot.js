@@ -14,7 +14,7 @@
   addEventListener('message', e => {
     const d = e.data; if (!d || d.nt !== 1 || !mine(e)) return; br = e.source; bo = e.origin; ready = true;
     if (d.t === 'show') { W.hidden = false; W.classList.add('on'); }
-    else if (d.t === 'in') { if (on && U.id !== d.user.id) return location.reload(); U = d.user; if (on) W.hidden = true; else { W.classList.remove('on'); open(d.key); } }
+    else if (d.t === 'in') { if (on && U.id !== d.user.id) return location.reload(); U = d.user; if (on) W.hidden = true; else { W.classList.remove('on'); open(d.key, d.akey, d.okey); } }
     else if (d.t === 're') { const q = Q.get(d.id); Q.delete(d.id); if (q) d.err ? q.no(Object.assign(new Error(d.err.msg), { code: d.err.code })) : q.ok(d.v); }
     else if (d.t === 'bye') bye();
   });
@@ -28,9 +28,9 @@
     sessionStorage.removeItem('nt.re');
   };
   const tell = m => new Promise((ok, no) => { const c = new MessageChannel(); c.port1.onmessage = e => e.data.err ? no(new Error(e.data.err)) : ok(e.data.v); navigator.serviceWorker.controller.postMessage(m, [c.port2]); });
-  async function open(key) {
+  async function open(key, akey, okey) {
     try {
-      on = true; say('자료를 여는 중입니다.'); await worker(); await tell({ t: 'start', key }); swap();
+      on = true; say('자료를 여는 중입니다.'); await worker(); await tell({ t: 'start', key, akey, okey }); swap();
       const r = await fetch('app.html'); if (!r.ok) throw new Error('app.html ' + r.status); const D = new DOMParser().parseFromString(await r.text(), 'text/html');
       document.title = D.title; const css = [...D.head.querySelectorAll('link[rel=stylesheet],style')].map(x => document.importNode(x, true));
       await Promise.all(css.map(x => new Promise(ok => { if (x.tagName === 'LINK') { x.onload = x.onerror = ok; } else ok(); document.head.append(x); })));
@@ -53,7 +53,7 @@
 
   /* ── 이름과 로그아웃 ── */
   function me() {
-    const h = document.querySelector('header'); if (!h) return; const e = document.createElement('div'); e.id = 'ntme'; const b = document.createElement('b'), x = document.createElement('button'); b.textContent = U.name; b.title = [U.org, U.dept, U.team].filter(Boolean).join(' '); x.type = 'button'; x.textContent = '로그아웃';
+    const h = document.querySelector('header'); if (!h) return; const e = document.createElement('div'); e.id = 'ntme'; const b = document.createElement('b'), x = document.createElement('button'); b.textContent = U.name; b.title = [U.org, U.dept, U.team].filter(Boolean).join(' '); x.type = 'button'; x.title = b.textContent + (b.title ? ' (' + b.title + ')' : ''); x.textContent = '로그아웃';
     x.onclick = async () => { x.disabled = true; x.textContent = '저장하는 중'; document.activeElement && document.activeElement.blur(); await new Promise(r => setTimeout(r, 400)); for (let i = 0; i < 100 && left; i++) await new Promise(r => setTimeout(r, 200)); if (bad && !confirm('서버에 저장하지 못한 내용이 있습니다. 로그아웃하면 이 기기에서도 지워집니다. 로그아웃할까요?')) { x.disabled = false; x.textContent = '로그아웃'; return; } br.postMessage({ nt: 1, t: 'out' }, bo); }; e.append(b, x); h.append(e);
   }
 
