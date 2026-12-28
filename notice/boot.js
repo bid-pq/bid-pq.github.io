@@ -5,6 +5,10 @@
 (() => {
   'use strict';
   const API = 'https://script.google.com/macros/s/AKfycbzep9tMZPK522ZnE-Qqb8Xx8pXsr0_a_sCKICGwHiOgB6TRDz856vN1AsUfucvQY34b/exec?p=notice', FROM = /^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/, W = document.getElementById('btw'), M = document.getElementById('btm'), say = t => { M.textContent = t; };
+  /* 이 기기의 저장 자리 손보기: 로그아웃하는 동안에는 쓰지 않는다. 지니를 깨운 기록(qe.gn, qe.gnq)은 적격심사 첫 페이지와 섞이지 않게 여기서만 쓰는 이름(nt.gn, nt.gnq)으로 돌린다 */
+  const SP = Storage.prototype, set0 = SP.setItem, get0 = SP.getItem, gk = k => /^qe\.gnq?$/.test(k) ? 'nt' + k.slice(2) : k; let gnOff = false;
+  SP.setItem = function (k, v) { if (this === localStorage) { if (gone || gnOff && gk(k) !== k) return; k = gk(k); } return set0.call(this, k, v); };
+  SP.getItem = function (k) { return get0.call(this, this === localStorage ? gk(k) : k); };
   let U = null, on = false, n = 0, ready = false, fr; const Q = new Map();
   const fail = t => { W.hidden = false; W.classList.remove('on'); M.innerHTML = ''; const b = document.createElement('button'); b.type = 'button'; b.textContent = '다시 열기'; b.style.cssText = 'font:inherit;padding:8px 18px;margin-top:12px'; b.onclick = () => location.reload(); const d = document.createElement('div'); d.append(t, document.createElement('br'), b); M.append(d); };
   /* 이음 화면이 보낸 것인지: 우리 iframe 안쪽 창에서, 정해진 주소로 온 것만 받는다 */
@@ -35,7 +39,7 @@
       document.title = D.title; const css = [...D.head.querySelectorAll('link[rel=stylesheet],style')].map(x => document.importNode(x, true));
       await Promise.all(css.map(x => new Promise(ok => { if (x.tagName === 'LINK') { x.onload = x.onerror = ok; } else ok(); document.head.append(x); })));
       const sc = [...D.body.querySelectorAll('script')]; sc.forEach(x => x.remove()); W.before(...[...D.body.childNodes].map(x => document.importNode(x, true)));
-      me(); sc.forEach(x => { const s = document.createElement('script'); s.textContent = x.textContent; document.body.append(s); }); W.hidden = true;
+      me(); sc.forEach(x => { const s = document.createElement('script'); s.textContent = x.textContent; document.body.append(s); }); W.hidden = true; genie();
     } catch (e) { fail(/decrypt|OperationError/i.test(e.name + e.message) ? '자료를 풀지 못했습니다. 관리자에게 알려 주세요.' : e.message && /[가-힣]/.test(e.message) ? e.message : '자료를 불러오지 못했습니다. 인터넷 연결을 확인하세요.'); }
   }
 
@@ -49,18 +53,20 @@
     localStorage.setItem(UK, U.id);
   }
   async function bye() { gone = true; keys(APP).concat(UK).forEach(k => localStorage.removeItem(k)); try { await tell({ t: 'stop' }); } catch (e) { } location.reload(); }
-  let gone = false, left = 0; const set0 = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (gone && this === localStorage) return; return set0.call(this, k, v); };
+  let gone = false, left = 0;
 
   /* ── 이름과 로그아웃 ── */
   function me() {
     const h = document.querySelector('header'); if (!h) return; const e = document.createElement('div'); e.id = 'ntme'; const b = document.createElement('b'), x = document.createElement('button'); b.textContent = U.name; b.title = [U.org, U.dept, U.team].filter(Boolean).join(' '); x.type = 'button'; x.title = b.textContent + (b.title ? ' (' + b.title + ')' : ''); x.textContent = '로그아웃';
-    x.onclick = async () => { x.disabled = true; x.textContent = '저장하는 중'; document.activeElement && document.activeElement.blur(); await new Promise(r => setTimeout(r, 400)); for (let i = 0; i < 100 && left; i++) await new Promise(r => setTimeout(r, 200)); if (bad && !confirm('서버에 저장하지 못한 내용이 있습니다. 로그아웃하면 이 기기에서도 지워집니다. 로그아웃할까요?')) { x.disabled = false; x.textContent = '로그아웃'; return; } br.postMessage({ nt: 1, t: 'out' }, bo); }; e.append(b, x); h.append(e);
+    x.onclick = async () => { x.disabled = true; x.textContent = '저장하는 중'; document.activeElement && document.activeElement.blur(); await new Promise(r => setTimeout(r, 400)); for (let i = 0; i < 100 && left; i++) await new Promise(r => setTimeout(r, 200)); if (bad.size && !confirm('서버에 저장하지 못한 내용이 있습니다. 로그아웃하면 이 기기에서도 지워집니다. 로그아웃할까요?')) { x.disabled = false; x.textContent = '로그아웃'; return; } br.postMessage({ nt: 1, t: 'out' }, bo); }; e.append(b, x); h.append(e);
   }
 
   /* ── 프로그램이 쓰는 window.claude를 서버에 이음 ── */
-  let bad = 0;
+  const bad = new Map();
   const at = p => { const a = p.split('/'); return a[0] === 'data' && a[1] === 'users' ? a[3] === 'lists' ? [a[4], a[5]] : ['notice', a[3]] : ['', '']; };
-  const wr = async (...a) => { left++; try { const r = await call(...a); return r; } catch (e) { bad++; throw e; } finally { left--; } };
+  /* bad: 서버에 저장하지 못한 것(자리마다 마지막 요청). 같은 자리를 다시 저장하면 빠진다 */
+  const wr = async (...a) => { const k = a[1] + '/' + a[2]; left++; try { const r = await call(...a); bad.delete(k); return r; } catch (e) { bad.set(k, a); throw e; } finally { left--; } };
+  const rest = async ms => { for (let i = 0, n = 0; i < ms / 100 && n < 3; i++) { n = left ? 0 : n + 1; await new Promise(r => setTimeout(r, 100)); } };
   const doc = p => { const [c, id] = at(p); return { set: v => wr('apiNtSet', c, id, JSON.stringify(v)), delete: () => wr('apiNtDel', c, id), get: async () => { const v = JSON.parse(await call('apiNtGet', c, id)); return { id, exists: v != null, data: () => JSON.parse(v) }; } }; };
   const collection = p => ({ get: async () => ({ docs: JSON.parse(await call('apiNtList', at(p)[0])).map(([id, v]) => ({ id, data: () => JSON.parse(v) })) }) });
   /* 파일 저장: 한 건이면 압축을 풀어 한글 파일 그대로 준다(압축 안의 파일이 하나일 때) */
@@ -97,6 +103,28 @@
   };
 /* 시·도 바로 뒤가 시·군·구 이름이면 그 시·군·구에 딸린 곳이라 시·도 본청 틀로 묶지 않는다 */
   const tops0 = o => /^(.{2,5}?(특별자치도|특별자치시|통합특별시|특별시|광역시)|.{2,3}도)[가-힣]{1,4}?[시군구]/.test(o);
+
+  /* ── 지니의 램프(적격심사로 오가기) ── 공용 파일 ../genie/genie.js(원본은 적격심사 소스). 없거나 못 읽어도 프로그램은 그대로 쓴다 */
+  const gjs = q => new Promise((ok, no) => { const s = document.createElement('script'); s.src = '../genie/genie.js?v=1' + q; s.onload = ok; s.onerror = no; document.head.append(s); }), shown = () => !!document.querySelector('#ntme') && !document.querySelector('#ld') && W.hidden;
+  /* 타고 왔을 때의 도착 화면. 도착하면 깨운 것으로 치는데, 여기서는 따로 한 번 깨워야 하므로(사용자 2026-12-28) 도착 화면만 이 한 벌에 맡기고 램프는 새로 읽은 한 벌이 맡는다 */
+  let came = Promise.resolve(); try { if (/^nt/.test(sessionStorage.getItem('qe.genie') || '')) { gnOff = true; came = gjs('').then(() => { window.QGENIE.arrive('nt', () => shown() || W.classList.contains('on') || !!document.querySelector('#btm button')); }).catch(() => { }).then(() => { gnOff = false; document.documentElement.classList.remove('gnM'); }); } } catch (e) { }
+  let bell = true; window.BIDSRV.bell = () => bell;
+  document.addEventListener('change', e => { if (e.target.id !== 'ntgb') return; bell = e.target.checked; wr('apiNtSet', 'hs', 'genie', JSON.stringify({ bell: bell ? 1 : 0 })).catch(() => { }); });
+  async function genie() {
+    try {
+      await came; await gjs('&n'); call('apiNtGet', 'hs', 'genie').then(s => { const v = JSON.parse(JSON.parse(s) || 'null'); if (v) bell = !!v.bell; const e = document.getElementById('ntgb'); if (e) e.checked = bell; }).catch(() => { });
+      /* 이 자리를 모르는 옛 프로그램이 열렸으면 자동 저장(1.2초 뒤)만 기다린다 */
+      const old = { flush() { }, dirty: () => false, save() { } }, A = () => window.BIDSRV.app || old, C = document.documentElement.classList;
+      window.QGENIE.setup({
+        here: 'nt', show: () => on && !gone, can: () => shown() && !C.contains('nedon'), bell: () => bell, quiet: () => true,
+        /* 쓰던 공고는 스스로 저장된다. 확인 창에서 고친 것과 서버에 저장하지 못한 것만 묻는다 */
+        dirty: () => { A().flush(); return A().dirty() || bad.size > 0; },
+        save: async () => { A().save(); [...bad.values()].forEach(a => wr(...a).catch(() => { })); await rest(15000); return !A().dirty() && !bad.size && !left; },
+        go: async url => { if (A() === old) await new Promise(r => setTimeout(r, 1300)); await rest(5000); location.href = url; }
+      });
+      document.querySelector('header').insertAdjacentHTML('beforeend', window.QGENIE.btn());
+    } catch (e) { }
+  }
 
   fr = document.createElement('iframe'); fr.title = '로그인'; fr.src = API + (API.includes('?') ? '&' : '?') + 'h=' + location.hostname; W.append(fr);
   setTimeout(() => { if (!ready) say('로그인 서버에 연결하는 데 시간이 걸리고 있습니다. 계속 멈춰 있으면 회사 전산망에서 script.google.com을 막았는지 확인하세요.'); }, 15000);
