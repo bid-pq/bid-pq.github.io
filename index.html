@@ -30,10 +30,26 @@
   // 평소에는 바로가기 링크를 숨기고, 10초 안에 프로그램 화면이 뜨지 않을 때만 보여 줍니다.
   // 프로그램은 화면이 뜨면 이 페이지에 "qe-ready" 신호를 보냅니다(회사망 차단 안내 페이지 등은 신호가 없음).
   var ready = false;
+  // 지니의 램프: 프로그램은 틀 안에 있어 누르지 않고 흔들기만 하면 스스로 주소를 바꾸지 못하므로, 신호를 받아 이 페이지가 공고문 작성 프로그램으로 이동합니다.
   window.addEventListener("message", function (e) {
-    if (e.data !== "qe-ready" || !/^https:\/\/[a-z0-9-]+\.(googleusercontent\.com|google\.com)$/.test(e.origin)) return;
-    ready = true; fb.classList.remove("show");
+    if (!/^https:\/\/[a-z0-9-]+\.(googleusercontent\.com|google\.com)$/.test(e.origin)) return;
+    if (e.data === "qe-ready") {
+      ready = true; fb.classList.remove("show");
+      var met = false; try { met = localStorage.getItem("qe.gn") === "1"; } catch (x) { /* 저장이 막힌 창 */ }
+      if (e.source) e.source.postMessage(met ? "qe-top-met" : "qe-top", e.origin);   // met: 지니를 깨운 적이 있음(genie/genie.js)
+    } else if (/^qe-go-notice:\d$/.test(e.data)) {
+      try { localStorage.setItem("qe.gn", "1"); sessionStorage.setItem("qe.genie", "nt" + Date.now() + e.data.slice(12)); } catch (x) { /* 저장이 막힌 창 */ }
+      location.href = "notice/";
+    }
   });
+  // 공고문 작성 프로그램에서 지니를 타고 왔으면 프로그램이 뜰 때까지 여는 중 화면을 이어서 보여 줍니다.
+  try {
+    if (/^pq/.test(sessionStorage.getItem("qe.genie") || "")) {
+      var g = document.createElement("script"); g.src = "genie/genie.js?v=1";
+      g.onload = function () { QGENIE.arrive("pq", function () { return ready; }); };
+      document.head.appendChild(g);
+    }
+  } catch (x) { /* 저장이 막힌 창 */ }
   setTimeout(function () { if (!ready) fb.classList.add("show"); }, 10000);
   app.src = WEBAPP_URL;
   document.getElementById("direct").href = WEBAPP_URL;
