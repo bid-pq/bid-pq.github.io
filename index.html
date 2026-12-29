@@ -12,29 +12,52 @@
 <style>
   html, body { margin: 0; height: 100%; background: #fff; }
   #app { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
-  #fallback { position: fixed; right: 10px; bottom: 8px; font: 12px/1.4 system-ui, sans-serif;
-    color: #888; background: rgba(255,255,255,.85); padding: 2px 6px; border-radius: 4px; display: none; }
-  #fallback.show { display: block; }
-  #fallback a { color: #888; }
+  #down { position: fixed; inset: 0; z-index: 1; overflow: auto; display: grid; grid-template-rows: 64px 1fr; background: #ffcb2e; color: #20242a; font: 17px/1.65 "IBM Plex Sans KR", "Noto Sans KR", "Malgun Gothic", sans-serif; word-break: keep-all; }
+  #down[hidden] { display: none; }
+  #down header { background: #20242a; color: #fff; display: flex; align-items: center; gap: 12px; padding: 0 24px; font-weight: 600; font-size: 19px; line-height: 1.25; }
+  #down header small { display: block; font-size: 13px; font-weight: 400; color: #c9ced5; }
+  #down header svg { width: 34px; }
+  #down main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 64px; align-items: center; max-width: 1160px; width: 100%; box-sizing: border-box; margin: auto; padding: 32px; }
+  #down h1, #down .t { font-family: "Black Han Sans", "IBM Plex Sans KR", "Malgun Gothic", sans-serif; }
+  #down h1 { font-size: 52px; font-weight: 400; line-height: 1.2; margin: 0 0 20px; }
+  #down p { margin: 0; max-width: 34em; }
+  #down dl { display: grid; grid-template-columns: auto 1fr; gap: 10px 28px; margin: 32px 0; padding: 22px 0; border: solid #20242a; border-width: 2px 0 1px; }
+  #down dd { margin: 0; font-weight: 700; }
+  #down .b { display: inline-block; font: 600 17px/52px "IBM Plex Sans KR", "Noto Sans KR", "Malgun Gothic", sans-serif; height: 52px; padding: 0 28px; margin: 0 12px 12px 0; border: 0; border-radius: 4px; background: #20242a; color: #fff; cursor: pointer; text-decoration: none; }
+  #down .b.s { background: #fff; color: #20242a; }
+  #down .b:focus-visible { outline: 3px solid #2459c4; outline-offset: 2px; }
+  @media (max-width: 900px) { #down main { grid-template-columns: minmax(0, 1fr); gap: 24px; } #down main > svg { max-width: 220px; margin: auto; } #down h1 { font-size: 34px; } #down dl { grid-template-columns: 1fr; gap: 2px; } #down dd { margin-bottom: 10px; } }
 </style>
 </head>
 <body>
 <!-- 이 페이지는 Google Apps Script 웹앱을 보여주는 틀일 뿐이며, 계산 로직은 들어 있지 않습니다. -->
 <iframe id="app" title="지방계약법(행안부 예규) 반영 시설공사 적격심사 프로그램"
   allow="clipboard-read; clipboard-write; fullscreen"></iframe>
-<div id="fallback">화면이 보이지 않으면 <a id="direct" target="_top" rel="noopener">여기</a>를 누르십시오.</div>
+<!-- 서버가 답하지 않을 때만 보이는 안내 -->
+<div id="down" role="alert" hidden>
+<header><svg class="lg" viewBox="5 2 54 60" width="40" height="36" aria-hidden="true"><path d="M10 42L32 53V61L10 50z" fill="#8b94a0"/><path d="M54 42L32 53V61L54 50z" fill="#6f7884"/><path d="M32 31L54 42L32 53L10 42z" fill="#aeb6c0"/><path d="M10 28L32 39V47L10 36z" fill="#2459c4"/><path d="M54 28L32 39V47L54 36z" fill="#1a479f"/><path d="M32 17L54 28L32 39L10 28z" fill="#5d8df0"/><path d="M10 14L32 25V33L10 22z" fill="#e5ad0c"/><path d="M54 14L32 25V33L54 22z" fill="#c48f00"/><path d="M32 3L54 14L32 25L10 14z" fill="#ffcb2e"/><path d="M22 14.500L30 18L41 10" fill="none" stroke="#20242a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span><small>지방계약법(행안부 예규) 반영</small>시설공사 적격심사 프로그램</span></header>
+<main><div><h1>서버에 연결하지 못했습니다</h1><p>구글 서버나 사용하시는 인터넷망에 문제가 있을 수 있습니다. 저장한 심사는 그대로 있습니다.</p>
+<dl><dt>먼저 해 볼 것</dt><dd>잠시 후 [다시 시도]를 누르십시오</dd><dt>계속 안 되면</dt><dd>bidpq.help@gmail.com</dd></dl>
+<button type="button" class="b" id="retry">다시 시도</button><a class="b s" id="direct" target="_top" rel="noopener">다른 주소로 열기</a></div><svg viewBox="0 0 340 344" role="img" aria-label="크레인에 「연결 끊김」 팻말이 걸린 공사 현장"><path d="M274 330V14M292 330V14M274 330l18-28-18-28 18-28-18-28 18-28-18-28 18-28-18-28 18-28-18-28" fill="none" stroke="#7a818b" stroke-width="4"/><rect x="70" y="144" width="110" height="186" fill="#3d434c"/><rect x="70" y="66" width="110" height="78" fill="#2459c4"/><rect x="84" y="297" width="18" height="13" fill="#fff" opacity=".16"/><rect x="116" y="297" width="18" height="13" fill="#fff" opacity=".16"/><rect x="148" y="297" width="18" height="13" fill="#fff" opacity=".16"/><rect x="84" y="270" width="18" height="13" fill="#ffcb2e" opacity=".9"/><rect x="116" y="270" width="18" height="13" fill="#fff" opacity=".16"/><rect x="148" y="270" width="18" height="13" fill="#fff" opacity=".16"/><rect x="84" y="243" width="18" height="13" fill="#fff" opacity=".16"/><rect x="116" y="243" width="18" height="13" fill="#fff" opacity=".16"/><rect x="148" y="243" width="18" height="13" fill="#fff" opacity=".16"/><rect x="84" y="216" width="18" height="13" fill="#fff" opacity=".16"/><rect x="116" y="216" width="18" height="13" fill="#ffcb2e" opacity=".9"/><rect x="148" y="216" width="18" height="13" fill="#fff" opacity=".16"/><rect x="84" y="189" width="18" height="13" fill="#fff" opacity=".16"/><rect x="116" y="189" width="18" height="13" fill="#fff" opacity=".16"/><rect x="148" y="189" width="18" height="13" fill="#fff" opacity=".16"/><rect x="84" y="162" width="18" height="13" fill="#fff" opacity=".16"/><rect x="116" y="162" width="18" height="13" fill="#fff" opacity=".16"/><rect x="148" y="162" width="18" height="13" fill="#fff" opacity=".16"/><rect x="84" y="135" width="18" height="13" fill="#fff" opacity=".16"/><rect x="116" y="135" width="18" height="13" fill="#ffcb2e" opacity=".9"/><rect x="148" y="135" width="18" height="13" fill="#fff" opacity=".16"/><rect x="84" y="108" width="18" height="13" fill="#fff" opacity=".16"/><rect x="116" y="108" width="18" height="13" fill="#fff" opacity=".16"/><rect x="148" y="108" width="18" height="13" fill="#fff" opacity=".16"/><rect x="84" y="81" width="18" height="13" fill="#fff" opacity=".16"/><rect x="116" y="81" width="18" height="13" fill="#fff" opacity=".16"/><rect x="148" y="81" width="18" height="13" fill="#fff" opacity=".16"/><path d="M36 45H298" stroke="#c8321f" stroke-width="9"/><path d="M30 14H318M283 2 60 14M283 2l33 12M125 14V21M125 21 52 41M125 21l73 20" fill="none" stroke="#7a818b" stroke-width="3"/><rect x="182" y="26" width="92" height="38" fill="#fff"/><text class="t" x="228" y="52" text-anchor="middle" font-size="19" fill="#c8321f">연결 끊김</text><path d="M0 330h340v14H0z" fill="#7a818b"/></svg></main>
+</div>
 <script>
   // 웹앱 배포 주소(/exec). 배포 주소가 바뀌면 이 한 줄만 고치면 됩니다.
   var WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzep9tMZPK522ZnE-Qqb8Xx8pXsr0_a_sCKICGwHiOgB6TRDz856vN1AsUfucvQY34b/exec";
-  var app = document.getElementById("app"), fb = document.getElementById("fallback");
-  // 평소에는 바로가기 링크를 숨기고, 10초 안에 프로그램 화면이 뜨지 않을 때만 보여 줍니다.
+  var app = document.getElementById("app"), down = document.getElementById("down");
+  // 평소에는 숨기고, 20초 안에 프로그램 화면이 뜨지 않을 때만 안내를 보여 줍니다. 늦게라도 뜨면 안내는 저절로 사라집니다.
   // 프로그램은 화면이 뜨면 이 페이지에 "qe-ready" 신호를 보냅니다(회사망 차단 안내 페이지 등은 신호가 없음).
-  var ready = false;
+  var ready = false, timer = 0, WAIT = 20000;
+  function open() { clearTimeout(timer); app.src = WEBAPP_URL; timer = setTimeout(function () { if (!ready) { font(); down.hidden = false; } }, WAIT); }
+  function font() {   // 큰 제목 글꼴은 안내가 나올 때만 받습니다(막힌 망에서는 기본 글꼴로 보임).
+    if (font.on) return; font.on = true; var l = document.createElement("link"); l.rel = "stylesheet";
+    l.href = "https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap"; document.head.appendChild(l);
+  }
+  document.getElementById("retry").onclick = function () { down.hidden = true; open(); };
   // 지니의 램프: 프로그램은 틀 안에 있어 누르지 않고 흔들기만 하면 스스로 주소를 바꾸지 못하므로, 신호를 받아 이 페이지가 공고문 작성 프로그램으로 이동합니다.
   window.addEventListener("message", function (e) {
     if (!/^https:\/\/[a-z0-9-]+\.(googleusercontent\.com|google\.com)$/.test(e.origin)) return;
     if (e.data === "qe-ready") {
-      ready = true; fb.classList.remove("show");
+      ready = true; clearTimeout(timer); down.hidden = true;
       var met = false; try { met = localStorage.getItem("qe.gn") === "1"; } catch (x) { /* 저장이 막힌 창 */ }
       if (e.source) e.source.postMessage(met ? "qe-top-met" : "qe-top", e.origin);   // met: 지니를 깨운 적이 있음(genie/genie.js)
     } else if (/^qe-go-notice:\d$/.test(e.data)) {
@@ -50,8 +73,7 @@
       document.head.appendChild(g);
     }
   } catch (x) { /* 저장이 막힌 창 */ }
-  setTimeout(function () { if (!ready) fb.classList.add("show"); }, 10000);
-  app.src = WEBAPP_URL;
+  open();
   document.getElementById("direct").href = WEBAPP_URL;
 </script>
 </body>
