@@ -20,6 +20,8 @@
     if (d.t === 'show') { W.hidden = false; W.classList.add('on'); }
     else if (d.t === 'in') { if (on && U.id !== d.user.id) return location.reload(); U = d.user; if (on) W.hidden = true; else { W.classList.remove('on'); open(d.key, d.akey, d.okey); } }
     else if (d.t === 're') { const q = Q.get(d.id); Q.delete(d.id); if (q) d.err ? q.no(Object.assign(new Error(d.err.msg), { code: d.err.code })) : q.ok(d.v); }
+    else if (d.t === 'hide') W.hidden = true;
+    else if (d.t === 'say') { try { window.PREF.H.toast(d.msg); } catch (x) { } }
     else if (d.t === 'bye') bye();
   });
 
@@ -34,12 +36,14 @@
   const tell = m => new Promise((ok, no) => { const c = new MessageChannel(); c.port1.onmessage = e => e.data.err ? no(new Error(e.data.err)) : ok(e.data.v); navigator.serviceWorker.controller.postMessage(m, [c.port2]); });
   async function open(key, akey, okey) {
     try {
+      /* 서버(Apps Script)에 아직 없는 기능은 화면에서도 뺀다: me 내 정보, pw 비밀번호 변경, dept 우리 부서 공고문, bbs 게시판과 오류 신고 */
+      const has = U.fn || []; ['me', 'pw', 'dept', 'bbs'].forEach(k => { if (!has.includes(k)) { delete window.BIDSRV[k]; document.documentElement.classList.add('no-' + k); } });
       on = true; say('자료를 여는 중입니다.'); await worker(); await tell({ t: 'start', key, akey, okey }); swap();
       const r = await fetch('app.html'); if (!r.ok) throw new Error('app.html ' + r.status); const D = new DOMParser().parseFromString(await r.text(), 'text/html');
       document.title = D.title; const css = [...D.head.querySelectorAll('link[rel=stylesheet],style')].map(x => document.importNode(x, true));
       await Promise.all(css.map(x => new Promise(ok => { if (x.tagName === 'LINK') { x.onload = x.onerror = ok; } else ok(); document.head.append(x); })));
       const sc = [...D.body.querySelectorAll('script')]; sc.forEach(x => x.remove()); W.before(...[...D.body.childNodes].map(x => document.importNode(x, true)));
-      me(); sc.forEach(x => { const s = document.createElement('script'); s.textContent = x.textContent; document.body.append(s); }); W.hidden = true; genie();
+      sc.forEach(x => { const s = document.createElement('script'); s.textContent = x.textContent; document.body.append(s); }); W.hidden = true; genie();
     } catch (e) { fail(/decrypt|OperationError/i.test(e.name + e.message) ? '자료를 풀지 못했습니다. 관리자에게 알려 주세요.' : e.message && /[가-힣]/.test(e.message) ? e.message : '자료를 불러오지 못했습니다. 인터넷 연결을 확인하세요.'); }
   }
 
@@ -55,11 +59,30 @@
   async function bye() { gone = true; keys(APP).concat(UK).forEach(k => localStorage.removeItem(k)); try { await tell({ t: 'stop' }); } catch (e) { } location.reload(); }
   let gone = false, left = 0;
 
-  /* ── 이름과 로그아웃 ── */
-  function me() {
-    const h = document.querySelector('header'); if (!h) return; const e = document.createElement('div'); e.id = 'ntme'; const b = document.createElement('b'), x = document.createElement('button'); b.textContent = U.name; b.title = [U.org, U.dept, U.team].filter(Boolean).join(' '); x.type = 'button'; x.title = b.textContent + (b.title ? ' (' + b.title + ')' : ''); x.textContent = '로그아웃';
-    x.onclick = async () => { x.disabled = true; x.textContent = '저장하는 중'; document.activeElement && document.activeElement.blur(); await new Promise(r => setTimeout(r, 400)); for (let i = 0; i < 100 && left; i++) await new Promise(r => setTimeout(r, 200)); if (bad.size && !confirm('서버에 저장하지 못한 내용이 있습니다. 로그아웃하면 이 기기에서도 지워집니다. 로그아웃할까요?')) { x.disabled = false; x.textContent = '로그아웃'; return; } br.postMessage({ nt: 1, t: 'out' }, bo); }; e.append(b, x); h.append(e);
-  }
+  /* 옮겨 가기 전에: 쓰던 공고는 스스로 저장된다. 확인 창에서 고친 것과 서버에 저장하지 못한 것만 묻는다. old는 이 자리를 모르는 옛 프로그램이 열렸을 때로, 자동 저장(1.2초 뒤)만 기다린다 */
+  const PQ = '/', old = { flush() { }, dirty: () => false, save() { } }, A = () => window.BIDSRV.app || old;
+  const unsaved = () => { A().flush(); return A().dirty() || bad.size > 0; }, keep = async () => { A().save(); [...bad.values()].forEach(a => wr(...a).catch(() => { })); await rest(15000); return !A().dirty() && !bad.size && !left; };
+
+  /* ── 이름 메뉴가 부르는 것 ── 메뉴와 내 정보 창은 프로그램(pref.js)이 그린다. 비밀번호는 이 화면으로 오지 않고 이음 화면에서만 다룬다 */
+  const MY = {
+    async me(v) { try { Object.assign(U, JSON.parse(await call('apiNtMeSet', JSON.stringify({ name: v.name, nick: v.nick, team: v.team })))); } catch (e) { throw { msg: /[가-힣]/.test(e.message) ? e.message : '' }; } },
+    pw() { if (br) br.postMessage({ nt: 1, t: 'pw' }, bo); },
+    /* 적격심사로 이동: 지니를 깨우지 않아도 바로 간다. 저장하지 않은 내용이 있으면 먼저 묻는다 */
+    async pq() {
+      const go = async () => { if (A() === old) await new Promise(r => setTimeout(r, 1300)); await rest(5000); location.href = PQ; };
+      if (!unsaved()) return go();
+      const H = window.PREF.H; H.dialog('<div class="dh"><b id="pfT">적격심사로 이동</b><button type="button" data-act="close">닫기</button></div><div class="db"><p class="dn">저장하지 않은 내용이 있습니다. 저장하고 이동할까요?</p><p class="er" id="pqe" role="alert"></p><div class="r"><button type="button" class="btn" data-act="close">취소</button><button type="button" class="btn" id="pqn">저장하지 않고 이동</button><button type="button" class="btn p" id="pqs">저장하고 이동</button></div></div>');
+      const d = document.getElementById('dlg'), s = d.querySelector('#pqs'); d.className = 'pfd'; d.setAttribute('aria-labelledby', 'pfT'); s.focus();
+      d.querySelector('#pqn').onclick = () => { location.href = PQ; };
+      s.onclick = async () => { const B = d.querySelectorAll('button'); B.forEach(b => { b.disabled = true; }); s.textContent = '저장하는 중'; if (await keep()) return go(); if (!s.isConnected) return; B.forEach(b => { b.disabled = false; }); s.textContent = '저장하고 이동'; d.querySelector('#pqe').textContent = '저장하지 못했습니다. 인터넷 연결을 확인하고 다시 누르세요.'; };
+    },
+    async out() {
+      const x = document.querySelector('#nm button'); if (x) x.disabled = true; try { window.PREF.H.toast('저장하고 로그아웃합니다.'); } catch (e) { }
+      document.activeElement && document.activeElement.blur(); await new Promise(r => setTimeout(r, 400)); for (let i = 0; i < 100 && left; i++) await new Promise(r => setTimeout(r, 200));
+      if (bad.size && !confirm('서버에 저장하지 못한 내용이 있습니다. 로그아웃하면 이 기기에서도 지워집니다. 로그아웃할까요?')) { if (x) x.disabled = false; return; }
+      br.postMessage({ nt: 1, t: 'out' }, bo);
+    }
+  };
 
   /* ── 프로그램이 쓰는 window.claude를 서버에 이음 ── */
   const bad = new Map();
@@ -86,7 +109,11 @@
   /* ── 프로그램에서 서버판일 때만 쓰는 것(build.js가 끼워 넣는 자리에서 부름) ── */
   const z = s => String(s || '').replace(/\s/g, ''), G2 = new Map();
   window.BIDSRV = {
-    user: () => U,
+    user: () => U, me: MY.me, pw: MY.pw, pq: MY.pq, out: MY.out,
+    /* 게시판: 서버의 apiNtBbs… 함수. 값은 글자로 보내고 답은 JSON을 풀어 돌려준다. 새 서버로 옮기면 call만 갈아 끼운다 */
+    bbs: (fn, ...a) => call('apiNtBbs' + fn, ...a).then(s => JSON.parse(s)),
+    /* 우리 부서 공고문: 보기만 한다 */
+    dept: { list: () => call('apiNtDept').then(s => JSON.parse(s)), get: (k, id) => call('apiNtDeptGet', k, id).then(s => JSON.parse(s)) },
     /* 계정의 소속 기관에 맞는 틀 이름. 없으면 빈 글자 */
     org() {
       if (this._o !== undefined) return this._o; const X = window.ORGX || {}, T0 = window.TPL || {}, o = z(U.org), sido = window.GEN.sido, K = Object.keys(T0).filter(k => !(X[k] || {}).h); let hit = ''; if (!o) return this._o = '';
@@ -105,24 +132,23 @@
   const tops0 = o => /^(.{2,5}?(특별자치도|특별자치시|통합특별시|특별시|광역시)|.{2,3}도)[가-힣]{1,4}?[시군구]/.test(o);
 
   /* ── 지니의 램프(적격심사로 오가기) ── 공용 파일 ../genie/genie.js(원본은 적격심사 소스). 없거나 못 읽어도 프로그램은 그대로 쓴다 */
-  const gjs = q => new Promise((ok, no) => { const s = document.createElement('script'); s.src = '../genie/genie.js?v=1' + q; s.onload = ok; s.onerror = no; document.head.append(s); }), shown = () => !!document.querySelector('#ntme') && !document.querySelector('#ld') && W.hidden;
+  const gjs = q => new Promise((ok, no) => { const s = document.createElement('script'); s.src = '../genie/genie.js?v=1' + q; s.onload = ok; s.onerror = no; document.head.append(s); }), shown = () => !!document.querySelector('#nm button') && !document.querySelector('#ld') && W.hidden;
   /* 타고 왔을 때의 도착 화면. 도착하면 깨운 것으로 치는데, 여기서는 따로 한 번 깨워야 하므로(사용자 2026-12-28) 도착 화면만 이 한 벌에 맡기고 램프는 새로 읽은 한 벌이 맡는다 */
   let came = Promise.resolve(); try { if (/^nt/.test(sessionStorage.getItem('qe.genie') || '')) { gnOff = true; came = gjs('').then(() => { window.QGENIE.arrive('nt', () => shown() || W.classList.contains('on') || !!document.querySelector('#btm button')); }).catch(() => { }).then(() => { gnOff = false; document.documentElement.classList.remove('gnM'); }); } } catch (e) { }
   let bell = true; window.BIDSRV.bell = () => bell;
-  document.addEventListener('change', e => { if (e.target.id !== 'ntgb') return; bell = e.target.checked; wr('apiNtSet', 'hs', 'genie', JSON.stringify({ bell: bell ? 1 : 0 })).catch(() => { }); });
+  window.BIDSRV.setBell = v => { bell = !!v; wr('apiNtSet', 'hs', 'genie', JSON.stringify({ bell: bell ? 1 : 0 })).catch(() => { }); };
   async function genie() {
     try {
-      await came; await gjs('&n'); call('apiNtGet', 'hs', 'genie').then(s => { const v = JSON.parse(JSON.parse(s) || 'null'); if (v) bell = !!v.bell; const e = document.getElementById('ntgb'); if (e) e.checked = bell; }).catch(() => { });
-      /* 이 자리를 모르는 옛 프로그램이 열렸으면 자동 저장(1.2초 뒤)만 기다린다 */
-      const old = { flush() { }, dirty: () => false, save() { } }, A = () => window.BIDSRV.app || old, C = document.documentElement.classList;
+      await came; await gjs('&n'); call('apiNtGet', 'hs', 'genie').then(s => { const v = JSON.parse(JSON.parse(s) || 'null'); if (v) bell = !!v.bell; window.PREF.see(); }).catch(() => { });
+      const C = document.documentElement.classList;
       window.QGENIE.setup({
         here: 'nt', show: () => on && !gone, can: () => shown() && !C.contains('nedon'), bell: () => bell, quiet: () => true,
-        /* 쓰던 공고는 스스로 저장된다. 확인 창에서 고친 것과 서버에 저장하지 못한 것만 묻는다 */
-        dirty: () => { A().flush(); return A().dirty() || bad.size > 0; },
-        save: async () => { A().save(); [...bad.values()].forEach(a => wr(...a).catch(() => { })); await rest(15000); return !A().dirty() && !bad.size && !left; },
+        dirty: unsaved, save: keep,
         go: async url => { if (A() === old) await new Promise(r => setTimeout(r, 1300)); await rest(5000); location.href = url; }
       });
       document.querySelector('header').insertAdjacentHTML('beforeend', window.QGENIE.btn());
+      /* 램프에 마우스를 올리면 나오는 글. genie.js가 깨울 때 글을 다시 쓰므로 올릴 때마다 맞춘다 */
+      const g = document.querySelector('header .glb'); if (g && window.PREF.pqt) g.addEventListener('pointerenter', () => { g.title = C.contains('gnM') ? '적격심사로 이동' : '적격심사로 이동. 처음 한 번은 램프를 흔들어 지니를 깨웁니다.'; });
     } catch (e) { }
   }
 

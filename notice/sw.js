@@ -1,7 +1,7 @@
 /* 잠근 자료를 풀어 주는 부분. 로그인하면 서버가 준 열쇠로 m/…(파일 이름표. 이름은 열쇠에서 뽑아, 열쇠를 바꾸는 동안 옛것과 새것을 함께 둘 수 있다)을 열고, 프로그램이 부르는 파일을 그때그때 a/에서 받아 풀어 준다.
    열쇠와 이름표는 이 브라우저(IndexedDB)에 두고 로그아웃하면 지운다. 받은 파일은 잠긴 채로 보관한다(이름이 내용마다 달라 늘 최신) */
 'use strict';
-const ROOT = new URL('./', self.location).href, BOX = 'gongo-a', T = { js: 'text/javascript', css: 'text/css', html: 'text/html', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', svg: 'image/svg+xml', json: 'application/json' };
+const ROOT = new URL('./', self.location).href, BOX = 'gongo-a', T = { js: 'text/javascript', css: 'text/css', html: 'text/html', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', svg: 'image/svg+xml', json: 'application/json', mp3: 'audio/mpeg', pdf: 'application/pdf' };
 let S = null;
 const db = () => new Promise((ok, no) => { const r = indexedDB.open('gongo-key', 1); r.onupgradeneeded = () => r.result.createObjectStore('k'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
 const tx = async (mode, f) => { const d = await db(); try { return await new Promise((ok, no) => { const t = d.transaction('k', mode), q = f(t.objectStore('k')); t.oncomplete = () => ok(q && q.result); t.onerror = t.onabort = () => no(t.error); }); } finally { d.close(); } };
