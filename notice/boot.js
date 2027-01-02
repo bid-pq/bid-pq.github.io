@@ -10,14 +10,17 @@
   SP.setItem = function (k, v) { if (this === localStorage) { if (gone || gnOff && gk(k) !== k) return; k = gk(k); } return set0.call(this, k, v); };
   SP.getItem = function (k) { return get0.call(this, this === localStorage ? gk(k) : k); };
   let U = null, on = false, n = 0, ready = false, fr; const Q = new Map();
-  const fail = t => { W.hidden = false; W.classList.remove('on'); M.innerHTML = ''; const b = document.createElement('button'); b.type = 'button'; b.textContent = '다시 열기'; b.style.cssText = 'font:inherit;padding:8px 18px;margin-top:12px'; b.onclick = () => location.reload(); const d = document.createElement('div'); d.append(t, document.createElement('br'), b); M.append(d); };
+  /* 로그인 화면 위의 줄: 소개 화면(g/)으로 돌아간다. 프로그램을 연 뒤(로그인 시간이 끝나 다시 묻는 때)에는 쓰던 공고가 있으므로 나오지 않는다 */
+  const B = document.getElementById('btb'), IN = sessionStorage.getItem('nt.in'), strip = () => { if (!on) B.hidden = false; };
+  B.lastElementChild.textContent = IN === 'join' ? '계정이 없으면 아래 로그인 칸의 “계정신청”을 누르세요.' : ''; B.firstElementChild.onclick = () => { sessionStorage.removeItem('nt.in'); sessionStorage.setItem('nt.g', '1'); location.reload(); };
+  const fail = t => { strip(); W.hidden = false; W.classList.remove('on'); M.innerHTML = ''; const b = document.createElement('button'); b.type = 'button'; b.textContent = '다시 열기'; b.style.cssText = 'font:inherit;padding:8px 18px;margin-top:12px'; b.onclick = () => location.reload(); const d = document.createElement('div'); d.append(t, document.createElement('br'), b); M.append(d); };
   /* 이음 화면이 보낸 것인지: 우리 iframe 안쪽 창에서, 정해진 주소로 온 것만 받는다 */
   const mine = e => { if (!FROM.test(e.origin)) return false; let w = e.source; for (let i = 0; w && i < 6; i++) { if (w === fr.contentWindow) return true; if (w === w.parent) return false; w = w.parent; } return false; };
   let br = null, bo = '';
   const call = (fn, ...a) => new Promise((ok, no) => { if (!br) return no(Object.assign(new Error('서버에 연결되지 않았습니다.'), { code: 'ERROR' })); const id = ++n; Q.set(id, { ok, no }); br.postMessage({ nt: 1, t: 'call', id, fn, a }, bo); });
   addEventListener('message', e => {
     const d = e.data; if (!d || d.nt !== 1 || !mine(e)) return; br = e.source; bo = e.origin; ready = true;
-    if (d.t === 'show') { W.hidden = false; W.classList.add('on'); }
+    if (d.t === 'show') { strip(); W.hidden = false; W.classList.add('on'); }
     else if (d.t === 'in') { if (on && U.id !== d.user.id) return location.reload(); U = d.user; if (on) W.hidden = true; else { W.classList.remove('on'); open(d.key, d.akey, d.okey); } }
     else if (d.t === 're') { const q = Q.get(d.id); Q.delete(d.id); if (q) d.err ? q.no(Object.assign(new Error(d.err.msg), { code: d.err.code })) : q.ok(d.v); }
     else if (d.t === 'hide') W.hidden = true;
@@ -38,7 +41,7 @@
     try {
       /* 서버(Apps Script)에 아직 없는 기능은 화면에서도 뺀다: me 내 정보, pw 비밀번호 변경, dept 우리 부서 공고문, bbs 게시판과 오류 신고 */
       const has = U.fn || []; ['me', 'pw', 'dept', 'bbs'].forEach(k => { if (!has.includes(k)) { delete window.BIDSRV[k]; document.documentElement.classList.add('no-' + k); } });
-      on = true; say('자료를 여는 중입니다.'); await worker(); await tell({ t: 'start', key, akey, okey }); swap();
+      on = true; B.hidden = true; say('자료를 여는 중입니다.'); await worker(); await tell({ t: 'start', key, akey, okey }); swap();
       const r = await fetch('app.html'); if (!r.ok) throw new Error('app.html ' + r.status); const D = new DOMParser().parseFromString(await r.text(), 'text/html');
       document.title = D.title; const css = [...D.head.querySelectorAll('link[rel=stylesheet],style')].map(x => document.importNode(x, true));
       await Promise.all(css.map(x => new Promise(ok => { if (x.tagName === 'LINK') { x.onload = x.onerror = ok; } else ok(); document.head.append(x); })));
@@ -50,7 +53,7 @@
   /* ── 이 기기에 남는 자료를 사람마다 나눈다 ── 프로그램은 쓰던 공고를 이 브라우저에도 둔다. 다른 사람이 로그인하면 앞사람 것을 따로 치워 두고, 로그아웃하면 지운다 */
   const APP = k => /^(gmg\.|gongo_)/.test(k), keys = f => Object.keys(localStorage).filter(f), UK = 'nt.uid', BK = u => 'nt.s.' + u;
   function swap() {
-    const was = localStorage.getItem(UK); if (was === U.id) return;
+    const was = localStorage.getItem(UK); sessionStorage.removeItem('nt.in'); sessionStorage.removeItem('nt.g'); if (was === U.id) return;
     const o = {}; keys(APP).forEach(k => { o[k] = localStorage.getItem(k); localStorage.removeItem(k); });
     if (was && Object.keys(o).length) try { localStorage.setItem(BK(was), JSON.stringify(o)); } catch (e) { }
     try { const b = JSON.parse(localStorage.getItem(BK(U.id)) || '{}'); localStorage.removeItem(BK(U.id)); Object.entries(b).forEach(([k, v]) => localStorage.setItem(k, v)); } catch (e) { }
@@ -164,6 +167,6 @@ ${a('svg')}{animation:gtk 3s linear infinite}${a('.gs')}{animation:gts 3s ease-o
     }, 300);
   }
 
-  fr = document.createElement('iframe'); fr.title = '로그인'; fr.src = API + (API.includes('?') ? '&' : '?') + 'h=' + location.hostname; W.append(fr);
-  setTimeout(() => { if (!ready) say('로그인 서버에 연결하는 데 시간이 걸리고 있습니다. 계속 멈춰 있으면 회사 전산망에서 script.google.com을 막았는지 확인하세요.'); }, 15000);
+  fr = document.createElement('iframe'); fr.title = '로그인'; fr.src = API + (API.includes('?') ? '&' : '?') + 'h=' + location.hostname; W.append(fr); if (IN) strip();
+  setTimeout(() => { if (!ready) { strip(); say('로그인 서버에 연결하는 데 시간이 걸리고 있습니다. 계속 멈춰 있으면 회사 전산망에서 script.google.com을 막았는지 확인하세요.'); } }, 15000);
 })();

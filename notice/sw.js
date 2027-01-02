@@ -34,6 +34,6 @@ addEventListener('activate', e => e.waitUntil(clients.claim()));
 addEventListener('message', e => { const p = e.ports[0], d = e.data || {}; e.waitUntil((d.t === 'start' ? start(d.key, d.akey, d.okey) : d.t === 'stop' ? stop() : Promise.reject(new Error('?'))).then(v => p.postMessage({ ok: 1, v }), x => p.postMessage({ err: String(x && x.message || x) }))); });
 addEventListener('fetch', e => {
   const u = e.request.url.split(/[?#]/)[0]; if (e.request.method !== 'GET' || !u.startsWith(ROOT)) return; const p = decodeURI(u.slice(ROOT.length));
-  if (!p || /^(index\.html|sw\.js|boot\.js|m\.bin|[amo]\/|edit\/|favicon)/.test(p)) return;
+  if (!p || /^(index\.html|sw\.js|boot\.js|m\.bin|[amog]\/|edit\/|favicon)/.test(p)) return;
   e.respondWith(get(p).then(r => r || new Response('', { status: 404 })));
 });
