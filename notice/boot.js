@@ -56,26 +56,17 @@
     try { const b = JSON.parse(localStorage.getItem(BK(U.id)) || '{}'); localStorage.removeItem(BK(U.id)); Object.entries(b).forEach(([k, v]) => localStorage.setItem(k, v)); } catch (e) { }
     localStorage.setItem(UK, U.id);
   }
-  async function bye() { gone = true; keys(APP).concat(UK).forEach(k => localStorage.removeItem(k)); try { await tell({ t: 'stop' }); } catch (e) { } location.reload(); }
+  async function bye() { gone = true; sessionStorage.removeItem('nt.tip'); keys(APP).concat(UK).forEach(k => localStorage.removeItem(k)); try { await tell({ t: 'stop' }); } catch (e) { } location.reload(); }
   let gone = false, left = 0;
 
   /* 옮겨 가기 전에: 쓰던 공고는 스스로 저장된다. 확인 창에서 고친 것과 서버에 저장하지 못한 것만 묻는다. old는 이 자리를 모르는 옛 프로그램이 열렸을 때로, 자동 저장(1.2초 뒤)만 기다린다 */
-  const PQ = '/', old = { flush() { }, dirty: () => false, save() { } }, A = () => window.BIDSRV.app || old;
+  const old = { flush() { }, dirty: () => false, save() { } }, A = () => window.BIDSRV.app || old;
   const unsaved = () => { A().flush(); return A().dirty() || bad.size > 0; }, keep = async () => { A().save(); [...bad.values()].forEach(a => wr(...a).catch(() => { })); await rest(15000); return !A().dirty() && !bad.size && !left; };
 
   /* ── 이름 메뉴가 부르는 것 ── 메뉴와 내 정보 창은 프로그램(pref.js)이 그린다. 비밀번호는 이 화면으로 오지 않고 이음 화면에서만 다룬다 */
   const MY = {
     async me(v) { try { Object.assign(U, JSON.parse(await call('apiNtMeSet', JSON.stringify({ name: v.name, nick: v.nick, team: v.team })))); } catch (e) { throw { msg: /[가-힣]/.test(e.message) ? e.message : '' }; } },
     pw() { if (br) br.postMessage({ nt: 1, t: 'pw' }, bo); },
-    /* 적격심사로 이동: 지니를 깨우지 않아도 바로 간다. 저장하지 않은 내용이 있으면 먼저 묻는다 */
-    async pq() {
-      const go = async () => { if (A() === old) await new Promise(r => setTimeout(r, 1300)); await rest(5000); location.href = PQ; };
-      if (!unsaved()) return go();
-      const H = window.PREF.H; H.dialog('<div class="dh"><b id="pfT">적격심사로 이동</b><button type="button" data-act="close">닫기</button></div><div class="db"><p class="dn">저장하지 않은 내용이 있습니다. 저장하고 이동할까요?</p><p class="er" id="pqe" role="alert"></p><div class="r"><button type="button" class="btn" data-act="close">취소</button><button type="button" class="btn" id="pqn">저장하지 않고 이동</button><button type="button" class="btn p" id="pqs">저장하고 이동</button></div></div>');
-      const d = document.getElementById('dlg'), s = d.querySelector('#pqs'); d.className = 'pfd'; d.setAttribute('aria-labelledby', 'pfT'); s.focus();
-      d.querySelector('#pqn').onclick = () => { location.href = PQ; };
-      s.onclick = async () => { const B = d.querySelectorAll('button'); B.forEach(b => { b.disabled = true; }); s.textContent = '저장하는 중'; if (await keep()) return go(); if (!s.isConnected) return; B.forEach(b => { b.disabled = false; }); s.textContent = '저장하고 이동'; d.querySelector('#pqe').textContent = '저장하지 못했습니다. 인터넷 연결을 확인하고 다시 누르세요.'; };
-    },
     async out() {
       const x = document.querySelector('#nm button'); if (x) x.disabled = true; try { window.PREF.H.toast('저장하고 로그아웃합니다.'); } catch (e) { }
       document.activeElement && document.activeElement.blur(); await new Promise(r => setTimeout(r, 400)); for (let i = 0; i < 100 && left; i++) await new Promise(r => setTimeout(r, 200));
@@ -109,7 +100,7 @@
   /* ── 프로그램에서 서버판일 때만 쓰는 것(build.js가 끼워 넣는 자리에서 부름) ── */
   const z = s => String(s || '').replace(/\s/g, ''), G2 = new Map();
   window.BIDSRV = {
-    user: () => U, me: MY.me, pw: MY.pw, pq: MY.pq, out: MY.out,
+    user: () => U, me: MY.me, pw: MY.pw, out: MY.out,
     /* 게시판: 서버의 apiNtBbs… 함수. 값은 글자로 보내고 답은 JSON을 풀어 돌려준다. 새 서버로 옮기면 call만 갈아 끼운다 */
     bbs: (fn, ...a) => call('apiNtBbs' + fn, ...a).then(s => JSON.parse(s)),
     /* 우리 부서 공고문: 보기만 한다 */
@@ -135,11 +126,11 @@
   const gjs = q => new Promise((ok, no) => { const s = document.createElement('script'); s.src = '../genie/genie.js?v=1' + q; s.onload = ok; s.onerror = no; document.head.append(s); }), shown = () => !!document.querySelector('#nm button') && !document.querySelector('#ld') && W.hidden;
   /* 타고 왔을 때의 도착 화면. 도착하면 깨운 것으로 치는데, 여기서는 따로 한 번 깨워야 하므로(사용자 2026-12-28) 도착 화면만 이 한 벌에 맡기고 램프는 새로 읽은 한 벌이 맡는다 */
   let came = Promise.resolve(); try { if (/^nt/.test(sessionStorage.getItem('qe.genie') || '')) { gnOff = true; came = gjs('').then(() => { window.QGENIE.arrive('nt', () => shown() || W.classList.contains('on') || !!document.querySelector('#btm button')); }).catch(() => { }).then(() => { gnOff = false; document.documentElement.classList.remove('gnM'); }); } } catch (e) { }
-  let bell = true; window.BIDSRV.bell = () => bell;
+  let bell = true, heard = false; window.BIDSRV.bell = () => bell;
   window.BIDSRV.setBell = v => { bell = !!v; wr('apiNtSet', 'hs', 'genie', JSON.stringify({ bell: bell ? 1 : 0 })).catch(() => { }); };
   async function genie() {
     try {
-      await came; await gjs('&n'); call('apiNtGet', 'hs', 'genie').then(s => { const v = JSON.parse(JSON.parse(s) || 'null'); if (v) bell = !!v.bell; window.PREF.see(); }).catch(() => { });
+      await came; await gjs('&n'); call('apiNtGet', 'hs', 'genie').then(s => { const v = JSON.parse(JSON.parse(s) || 'null'); if (v) bell = !!v.bell; window.PREF.see(); }).catch(() => { }).finally(() => { heard = true; });
       const C = document.documentElement.classList;
       window.QGENIE.setup({
         here: 'nt', show: () => on && !gone, can: () => shown() && !C.contains('nedon'), bell: () => bell, quiet: () => true,
@@ -147,9 +138,30 @@
         go: async url => { if (A() === old) await new Promise(r => setTimeout(r, 1300)); await rest(5000); location.href = url; }
       });
       document.querySelector('header').insertAdjacentHTML('beforeend', window.QGENIE.btn());
-      /* 램프에 마우스를 올리면 나오는 글. genie.js가 깨울 때 글을 다시 쓰므로 올릴 때마다 맞춘다 */
-      const g = document.querySelector('header .glb'); if (g && window.PREF.pqt) g.addEventListener('pointerenter', () => { g.title = C.contains('gnM') ? '적격심사로 이동' : '적격심사로 이동. 처음 한 번은 램프를 흔들어 지니를 깨웁니다.'; });
+      tip(document.querySelector('header .glb'), C);
     } catch (e) { }
+  }
+
+  /* 지니를 깨운 뒤: 램프가 흔들리며 "적격심사로 이동" 풍선이 나온다(사용자 2027-01-02). 마우스를 올리거나 글쇠로 골랐을 때마다, 그리고 들어왔을 때 한 번(6초). 지니 알림을 껐으면 올렸을 때만.
+     풍선은 글만 보여 주고 누름을 받지 않는다(아래에 이전·다음 단추가 있어 잘못 누르지 않게). 이동은 램프를 눌러서 한다 */
+  function tip(g, C) {
+    if (!g) return; const s = document.createElement('style'), on = 'html.gnM:not(.gnZ):not(.gnA) .glb', a = h => h.split('|').map(x => `${on}:is(:hover,:focus-visible,.gnt) ${x}`).join();
+    s.textContent = `.glb .gt{position:absolute;right:-4px;top:100%;z-index:45;display:none;padding:8px 14px;border-radius:13px;pointer-events:none;background:#fff;color:#20242a;box-shadow:0 6px 22px #0005,0 0 0 1px #0001;font:600 15px/1.4 "IBM Plex Sans KR","Noto Sans KR","Malgun Gothic",sans-serif;white-space:nowrap;transform-origin:calc(100% - 35px) -8px}
+.glb .gt::before{content:"";position:absolute;right:27px;top:-8px;border:8px solid transparent;border-top:0;border-bottom-color:#fff}
+.glb .gs{position:absolute;left:6px;top:12px;width:13px;height:13px;background:#ffcb2e;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);opacity:0;pointer-events:none}.glb .gs:nth-of-type(2){background:#fff}
+${a('.gt')}{display:block;animation:gtp .32s cubic-bezier(.2,1.6,.5,1),gtn 3s .32s ease-in-out infinite}
+${a('svg')}{animation:gtk 3s linear infinite}${a('.gs')}{animation:gts 3s ease-out infinite}${on} .gs.b{--x:-20px;--y:-4px;animation-delay:.18s!important}${on} .gs.c{--x:-6px;--y:-18px;animation-delay:.36s!important}
+@keyframes gtp{from{transform:scale(.5);opacity:0}}@keyframes gtn{0%,30%,100%{transform:none}5%,15%{transform:rotate(-1.6deg)}10%,20%{transform:rotate(1.6deg)}}
+@keyframes gtk{0%,36%,100%{transform:none}3%,11%,19%{transform:scale(1.08) rotate(-9deg)}7%,15%,23%{transform:scale(1.08) rotate(9deg)}27%{transform:rotate(-5deg)}31%{transform:rotate(3deg)}}
+@keyframes gts{0%,4%{opacity:0;transform:scale(.2)}12%{opacity:1}32%,100%{opacity:0;transform:translate(var(--x,-15px),var(--y,-13px)) scale(1.1) rotate(80deg)}}
+@media(prefers-reduced-motion:reduce){.glb .gt,.glb .gs,.glb svg{animation:none!important}}`; document.head.append(s);
+    g.insertAdjacentHTML('beforeend', '<span class="gs"></span><span class="gs b"></span><span class="gs c"></span><span class="gt">적격심사로 이동</span>');
+    const plain = () => { if (C.contains('gnM')) g.removeAttribute('title'); }; ['pointerenter', 'focus'].forEach(k => g.addEventListener(k, plain)); plain();   /* 깨운 뒤에는 브라우저의 작은 설명이 풍선과 겹치지 않게 */
+    const K = 'nt.tip', T0 = Date.now(), I = setInterval(() => {
+      if (sessionStorage.getItem(K) === U.id || Date.now() - T0 > 60000) return clearInterval(I);
+      if (!heard || Date.now() - T0 < 1200 || document.hidden || !C.contains('gnM') || C.contains('gnZ') || C.contains('nedon') || !shown() || !g.offsetWidth || window.QGENIE.on() || document.querySelector('dialog[open],.um')) return;
+      clearInterval(I); if (!bell) return; sessionStorage.setItem(K, U.id); g.classList.add('gnt'); const off = () => g.classList.remove('gnt'); setTimeout(off, 6000); addEventListener('pointerdown', off, { once: true, capture: true });
+    }, 300);
   }
 
   fr = document.createElement('iframe'); fr.title = '로그인'; fr.src = API + (API.includes('?') ? '&' : '?') + 'h=' + location.hostname; W.append(fr);
