@@ -81,7 +81,7 @@ function statPage() {
 function part(c, e) {
   if (c !== 'tour') TOUR.stop(); if (!e) return; if (c === 'tour') return TOUR.page(e);
   if (c === 'qg') e.innerHTML = `<ol class="gq1">${D.qg.map((x, i) => `<li><i>${i + 1}</i><div><h2>${x.n}</h2><p>${x.d}</p><ul>${x.l.map(y => `<li>${y}</li>`).join('')}</ul><details><summary>막힐 때</summary>${x.q.map(q => `<p><b>${E(q[0])}</b><br>${q[1]}</p>`).join('')}</details></div></li>`).join('')}</ol><p class="gqe"><button type="button" class="btn p" data-g="join">계정신청</button><button type="button" class="btn" data-g="go" data-v="ex|">예제 공고문 보기</button></p>`;
-  if (c === 'pdf') e.innerHTML = `<div class="gpd"><img src="shots/home.jpg" width="1440" height="810" alt="설명서에 실린 공고 목록 화면"><div><b>시설공사 공고문 작성 프로그램 사용법</b><p>A4 26쪽, 2026년 12월 31일 자료 기준</p><a class="btn p" href="guide.pdf" download="시설공사 공고문 작성 프로그램 사용법.pdf">PDF 받기</a></div></div>`;
+  if (c === 'pdf') e.innerHTML = `<div class="gpd"><img src="shots/home.jpg" width="1440" height="810" alt="설명서에 실린 공고 목록 화면"><div><b>시설공사 공고문 작성 프로그램 사용법</b><p>A4 27쪽, 2026년 12월 31일 자료 기준</p><a class="btn p" href="guide.pdf" download="시설공사 공고문 작성 프로그램 사용법.pdf">PDF 받기</a></div></div>`;
 }
 Object.assign(REFS, { toast, part, mode: (m, v) => { go(m); if (v) LAW2.go(v); } });
 
