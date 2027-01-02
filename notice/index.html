@@ -29,7 +29,7 @@
 (function () {
   /* nt.uid: 이 브라우저에서 로그인한 사람(로그아웃하면 지움). nt.in: 소개 화면에서 로그인이나 계정신청을 누름. nt.g: 로그인 화면에서 소개 화면으로 돌아옴. qe.genie: 적격심사에서 램프로 옴 */
   var go = true, S; try { S = sessionStorage; go = /^nt/.test(S.getItem('qe.genie') || '') || !!S.getItem('nt.in') || !!localStorage.getItem('nt.uid') && !S.getItem('nt.g'); } catch (e) { }
-  var s = document.createElement('script'), M = document.getElementById('btm'); s.src = go ? 'boot.js?v=50143705' : 'g/open.js?v=fe484134';
+  var s = document.createElement('script'), M = document.getElementById('btm'); s.src = go ? 'boot.js?v=50143705' : 'g/open.js?v=9fdade9e';
   s.onerror = function () {
     var bad = function () { M.textContent = '화면을 불러오지 못했습니다. 인터넷 연결을 확인하고 새로 고침(F5)하세요.'; }, w = navigator.serviceWorker;
     /* 예전 sw.js는 g/를 모른다. 로그인 전에는 쓰지 않으므로 이 폴더 것만 지우고 한 번 다시 연다 */
